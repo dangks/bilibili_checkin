@@ -3,7 +3,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 from loguru import logger
 from bilibili import BilibiliTask
-from push import format_push_message, send_to_pushplus
+from push import format_push_message, send_to_pushplus, send_to_server_chan
 
 class BeijingFormatter:
     @staticmethod
@@ -97,6 +97,23 @@ def run_all_tasks_for_account(bili, config):
 
     return tasks_result, user_info
 
+def dispatch_notifications(config, all_results):
+    if not all_results:
+        return
+    pushplus_token = config.get("PUSH_PLUS_TOKEN")
+    server_chan_key = config.get("SERVER_CHAN_KEY")
+    if not pushplus_token and not server_chan_key:
+        logger.info('未配置推送通道 (PUSH_PLUS_TOKEN / SERVER_CHAN_KEY)，跳过推送。')
+        return
+    logger.info('准备发送推送通知...')
+    title = "Bilibili 任务通知"
+    content = format_push_message(all_results)
+    if pushplus_token:
+        send_to_pushplus(pushplus_token, title, content)
+    if server_chan_key:
+        send_to_server_chan(server_chan_key, title, content)
+
+
 def main():
     # ==================== 【核心修改点在这里】 ====================
     # 我们先用 .get() 获取值，如果值是空字符串，就用 or 操作符来选择默认值。
@@ -104,6 +121,7 @@ def main():
     config = {
         "BILIBILI_COOKIE": os.environ.get('BILIBILI_COOKIE'),
         "PUSH_PLUS_TOKEN": os.environ.get('PUSH_PLUS_TOKEN'),
+        "SERVER_CHAN_KEY": os.environ.get('SERVER_CHAN_KEY'),
         "TASK_CONFIG": os.environ.get('TASK_CONFIG') or 'live_sign,manga_sign,share_video,add_coin',
         "COIN_ADD_NUM": os.environ.get('COIN_ADD_NUM') or '1',
         "COIN_SELECT_LIKE": os.environ.get('COIN_SELECT_LIKE') or '1',
@@ -170,13 +188,7 @@ def main():
         if account_failed:
             any_failed = True
 
-    if config["PUSH_PLUS_TOKEN"] and all_results:
-        logger.info('准备发送推送通知...')
-        title = "Bilibili 任务通知"
-        content = format_push_message(all_results)
-        send_to_pushplus(config["PUSH_PLUS_TOKEN"], title, content)
-    else:
-        logger.info('未配置 PUSH_PLUS_TOKEN，跳过推送。')
+    dispatch_notifications(config, all_results)
 
     # 所有账号执行完毕，统一输出最终执行结果
     if any_failed:

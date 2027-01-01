@@ -1,3 +1,4 @@
+import re
 import requests
 from datetime import datetime, timedelta, timezone
 from loguru import logger
@@ -38,3 +39,23 @@ def send_to_pushplus(token, title, content):
             logger.error(f'PushPlus 推送失败: {res.json().get("msg", "未知错误")}')
     except Exception as e:
         logger.error(f'PushPlus 推送异常: {e}')
+
+
+def send_to_server_chan(sendkey, title, content):
+    match = re.match(r"^sctp(\d+)t", str(sendkey))
+    if match:
+        url = f"https://{match.group(1)}.push.ft07.com/send/{sendkey}.send"
+    else:
+        url = f"https://sctapi.ftqq.com/{sendkey}.send"
+    data = {"title": title, "desp": content}
+    try:
+        res = requests.post(url, data=data, timeout=15)
+        payload = res.json()
+        if payload.get("code") == 0:
+            logger.info("Server酱 推送成功！")
+            return True
+        logger.error(f'Server酱 推送失败: {payload.get("message", "未知错误")}')
+        return False
+    except Exception as e:
+        logger.error(f"Server酱 推送异常: {e}")
+        return False
