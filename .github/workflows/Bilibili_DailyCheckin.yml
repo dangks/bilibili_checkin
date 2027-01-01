@@ -31,6 +31,7 @@ jobs:
           
           # 可选的环境变量
           PUSH_PLUS_TOKEN: ${{ secrets.PUSH_PLUS_TOKEN }}
+          SERVER_CHAN_KEY: ${{ secrets.SERVER_CHAN_KEY }}
           TASK_CONFIG: ${{ secrets.TASK_CONFIG }}
           COIN_ADD_NUM: ${{ secrets.COIN_ADD_NUM }}
           COIN_SELECT_LIKE: ${{ secrets.COIN_SELECT_LIKE }}
